@@ -271,3 +271,28 @@ def test_a_recorded_error_fails_loudly(tmp_path):
     path.write_text(json.dumps({"accepted_warnings": [{**RAISED_RECORD, "rule": "E-MANIFEST-ENTRY-MISMATCH"}]}))
     with pytest.raises(ValueError, match="cannot be accepted"):
         quality_state.load_state(path)
+
+
+# --- blocking warnings (#83) ----------------------------------------------------
+
+
+def _run_warnings(tmp_path, monkeypatch, state, output=WARNINGS_OUTPUT):
+    """``quality_state.py warnings`` as the workflow runs it: from the
+    repository root, with the state file in .github/ and the runner output in
+    a file."""
+    root = _lesson(tmp_path)
+    (root / ".github").mkdir(exist_ok=True)
+    (root / ".github/quality-state.json").write_text(json.dumps(state))
+    report = root / "lint-warnings.txt"
+    report.write_text(output, encoding="utf-8")
+    monkeypatch.chdir(root)
+    return quality_state.main(["warnings", str(report)])
+
+
+BLOCKING_CARD_UNUSED = {"rule": "W-CARD-UNUSED", "since": "2026-12-24", "reason": "every card is used here"}
+
+
+def test_a_listed_warning_that_is_present_passes_today(tmp_path, monkeypatch):
+    # Pins today's behaviour: the warnings step reports and never blocks, so
+    # a repository cannot make a warning block its own CI (#83).
+    assert _run_warnings(tmp_path, monkeypatch, {"blocking_warnings": [BLOCKING_CARD_UNUSED]}) == 0
