@@ -61,19 +61,19 @@ def _git(repo: Path, *args: str) -> None:
     )
 
 
-def _book(where: Path) -> Path:
+def _book(where: Path, old: str = OLD_CHAPTER, new: str = NEW_CHAPTER) -> Path:
     """A book checkout: edition ``v1`` tagged, the newer edition in the working tree."""
     book = where / "book"
     chapters = book / "manuscript" / "chapters"
     chapters.mkdir(parents=True)
     (book / "manuscript" / "front-matter").mkdir()
     (book / "manuscript" / "front-matter" / "preface.md").write_text(PREFACE, encoding="utf-8")
-    (chapters / "01-chapter.md").write_text(OLD_CHAPTER, encoding="utf-8")
+    (chapters / "01-chapter.md").write_text(old, encoding="utf-8")
     _git(book, "init", "-q")
     _git(book, "add", "-A")
     _git(book, "commit", "-q", "-m", "edition 1")
     _git(book, "tag", "v1")
-    (chapters / "01-chapter.md").write_text(NEW_CHAPTER, encoding="utf-8")
+    (chapters / "01-chapter.md").write_text(new, encoding="utf-8")
     _git(book, "commit", "-q", "-am", "edition 2")
     return book
 
@@ -163,6 +163,30 @@ def test_values_of_a_lesson_without_a_chapter_number_are_read_against_the_whole_
     assert code == 1, out
     assert "intro.json: whole book" in out
     assert "| 42 |" in out
+
+
+TAG_SENTENCE = (
+    'Mark every test whose expectation you read off the code with @Tag("current-behavior").'
+)
+
+
+def test_markdown_escapes_the_book_gained_change_no_sentence_and_no_value(tmp_path, capsys):
+    """A new edition that only escapes ``@`` and ``"`` says the same (book v1.1.1, 2026-12-23).
+
+    Markdown renders ``\\@Tag(\\"x\\")`` as ``@Tag("x")``; read without resolving
+    the escapes, the sentence and the inline code looked dropped from the book.
+    """
+    escaped = TAG_SENTENCE.replace("@", "\\@").replace('"', '\\"')
+    book = _book(tmp_path, f"# Chapter 1\n\n{TAG_SENTENCE}\n", f"# Chapter 1\n\n{escaped}\n")
+    body = f'{TAG_SENTENCE}\n\nThe tag is `@Tag("current-behavior")`.\n'
+    lessons = _set(tmp_path, body)
+    code, out = _run(capsys, "--book", str(book), "--since", "v1", "--set", str(lessons))
+    assert code == 0, out
+    assert "in the older edition only: 0" in out
+
+
+def test_a_table_cell_reads_without_its_markdown_escapes():
+    assert check.table_rows("| a \\@ b | c\\_d |\n") == [("a @ b", "c_d")]
 
 
 @pytest.mark.parametrize(
