@@ -194,7 +194,12 @@ def test_a_book_without_markdown_cannot_be_checked(tmp_path, capsys):
 
 
 BOOK_BLOCKS = [
-    ["def is_adult(age):", "    if age < 0:", "        raise ValueError(age)", "    return age >= 18"],
+    [
+        "def is_adult(age):",
+        "    if age < 0:",
+        "        raise ValueError(age)",
+        "    return age >= 18",
+    ],
     ["import pytest", "", "def test_adult():", "    assert is_adult(18)"],
 ]
 
