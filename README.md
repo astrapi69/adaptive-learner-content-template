@@ -96,7 +96,7 @@ space stay allowed - they are legitimate typography. `schema/` is out of
 scope: it mirrors the pinned engine release byte for byte, so its text belongs
 to the engine. CI runs the same gate, self-test first.
 
-Two quality decisions differ from repository to repository and live in
+Three quality decisions differ from repository to repository and live in
 `.github/quality-state.json`, not in the workflows (which stay identical
 everywhere):
 
@@ -111,6 +111,13 @@ everywhere):
   `python3 scripts/quality_state.py accept RULE <warnings-output> --reason "..."`.
   Only warnings can be accepted: an error blocks the gate, and `accept`
   refuses one.
+- `blocking_warnings` lists warning rules this repository treats as blocking,
+  each with `rule`, `since` and `reason`:
+  `{"rule": "W-HINT-LENGTH", "since": "2026-12-24", "reason": "..."}`. A
+  finding of a listed rule that no `accepted_warnings` record covers fails the
+  warnings step of `engine-validate.yml`, and the summary names the rule, its
+  reason and the elements left. Only a `W-` rule can be listed. Before listing
+  one, run `make lint-warnings` to see what it reports here.
 
 **When the engine raises an accepted warning to an error.** A rule's ID
 carries its tier (`W-` warns, `E-` blocks), so raising a rule renames it, and
