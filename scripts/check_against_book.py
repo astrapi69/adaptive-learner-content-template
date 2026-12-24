@@ -32,11 +32,14 @@ itself; this check compares it with the book, in four ways:
 The book is a checkout: its working tree is the edition the set should
 follow, and ``--since`` names the older edition, a tag or commit of the same
 checkout, read with git. Its Markdown is the ``manuscript/`` folder when the
-checkout has one, else the whole checkout. A book's manuscript can be
-private, so this is a command an author runs by hand when the book gets a
-new edition, not a gate of this public repository; its result belongs in
-the pull request that brings the set up to date (counts only, when the book
-is private).
+checkout has one, else the whole checkout. Outside code blocks, Markdown's
+backslash escapes are resolved on both sides (``\\@`` reads ``@``): an
+edition that only escapes what it already said changes nothing.
+
+A book's manuscript can be private, so this is a command an author runs by
+hand when the book gets a new edition, not a gate of this public
+repository; its result belongs in the pull request that brings the set up
+to date (counts only, when the book is private).
 
 Usage::
 
@@ -69,6 +72,7 @@ LEADING_NUMBER = re.compile(r"^(\d+)")
 FENCE = re.compile(r"^\s*```")
 ELLIPSIS = re.compile(r"^(#|//)?\s*(\.\.\.|\[\.\.\.\]|…|\[…\])\s*$")
 SEPARATOR_ROW = re.compile(r"^\|[\s:|-]+\|$")
+MARKDOWN_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 QUIET_BLOCK_KINDS = ("same", "excerpt", "gaps (marked)")
 DEFAULT_MIN_LENGTH = 30
 
@@ -223,9 +227,19 @@ class Section:
 # --- sentences ------------------------------------------------------------------
 
 
+def unescape(text: str) -> str:
+    """The text with Markdown's backslash escapes resolved: ``\\@`` reads ``@``.
+
+    A book's manuscript may escape what its renderer would otherwise read as
+    markup (the mutation-testing book writes ``\\@Tag(\\"x\\")`` since v1.1.1);
+    the rendered text, which the lesson quotes, has no backslash.
+    """
+    return MARKDOWN_ESCAPE.sub(r"\1", text)
+
+
 def plain(text: str) -> str:
     """The text without the marks of Markdown, with single spaces."""
-    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", unescape(text))
     text = re.sub(r"[*`_>#|]", " ", text).replace("\u00a0", " ")
     return re.sub(r"\s+", " ", text).strip()
 
@@ -291,8 +305,8 @@ def _scope(lesson: Lesson, now: Edition, then: Edition) -> tuple[str, str, str]:
     number = lesson.number
     chapter = now.chapter(number) if number is not None else None
     if chapter is None:
-        return "whole book", now.text(), then.text()
-    return f"chapter {number}", chapter, then.chapter(number) or ""
+        return "whole book", unescape(now.text()), unescape(then.text())
+    return f"chapter {number}", unescape(chapter), unescape(then.chapter(number) or "")
 
 
 def compare_values(lessons: list[Lesson], now: Edition, then: Edition) -> Section:
@@ -300,7 +314,8 @@ def compare_values(lessons: list[Lesson], now: Edition, then: Edition) -> Sectio
     for lesson in lessons:
         scope, text_now, text_then = _scope(lesson, now, then)
         seen: set[tuple[str, str]] = set()
-        for path, text in lesson.texts():
+        for path, raw in lesson.texts():
+            text = unescape(raw)
             for value in sorted(values_of(text)):
                 checked += 1
                 if holds(text_now, value) or not holds(text_then, value):
@@ -420,7 +435,7 @@ def table_rows(text: str) -> list[tuple[str, ...]]:
             continue
         if fenced or not line.startswith("|") or SEPARATOR_ROW.match(line):
             continue
-        rows.append(tuple(cell.strip() for cell in line.strip("|").split("|")))
+        rows.append(tuple(unescape(cell.strip()) for cell in line.strip("|").split("|")))
     return rows
 
 
@@ -436,7 +451,7 @@ class BookTables:
     def of(cls, text: str) -> BookTables:
         rows = frozenset(table_rows(text))
         cells = frozenset(cell for row in rows for cell in row)
-        return cls(rows, cells, " ".join(text.split()))
+        return cls(rows, cells, " ".join(unescape(text).split()))
 
 
 def classify_row(row: tuple[str, ...], book: BookTables) -> tuple[str, list[str]]:
