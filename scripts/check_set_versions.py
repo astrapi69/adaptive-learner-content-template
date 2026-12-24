@@ -181,9 +181,10 @@ def _write_set(repo: Path, root_version: str, own_version: str, lesson: str) -> 
 
 
 def _commit(repo: Path, message: str) -> None:
+    """Commit everything; a scenario that changes nothing still gets its commit."""
     _git(repo, "add", "-A")
     _git(repo, "-c", "user.name=self-test", "-c", "user.email=self-test@example.invalid",
-         "commit", "-q", "-m", message)
+         "commit", "-q", "--allow-empty", "-m", message)
 
 
 def scenario_repo(where: Path) -> Path:
