@@ -291,6 +291,28 @@ instead of duplicating them. This is a consumer tool like the PDF export:
 it renders one presentation of the canonical lessons and does not invoke
 the engine. `genanki` (MIT) comes with `make setup`.
 
+## Check a set against the book it is made from
+
+A set made from a book goes stale when the book gets a new edition.
+`scripts/check_against_book.py` compares the set with a checkout of the
+book: the working tree is the new edition, `--since` names the older one (a
+tag or commit of the same checkout).
+
+```bash
+make check-book ARGS="--book ../my-book --since v1.0.0 --set sets/en/my-set"
+# or: python3 scripts/check_against_book.py --book ../my-book --since v1.0.0 --set sets/en/my-set
+```
+
+It lists four things: sentences of the set the older edition has and the
+book no longer has; numbers and inline code a lesson's chapter (lesson
+`NN-*.json`, chapter `NN-*.md`) had and no longer has; code blocks of theory
+pages that are no block of the book, or a block with lines left out; and
+table rows that are no row of the book. Every listed item is a place to
+look at, not necessarily an error. It runs by hand, not in CI, since a
+book's manuscript can be private; its counts belong in the pull request
+that brings the set up to date. Exit 0 nothing listed, 1 something listed,
+2 it could not check.
+
 ## Generate exercises with AI (optional)
 
 `scripts/generate_exercises.py` turns a topic into a full **language**
