@@ -132,6 +132,12 @@ full engine pass over every lesson and manifest, so `E-*` errors show up
 before the push, not after. Optionally, `make lint-warnings` prints the engine gate's warnings (`W-*`) for every lesson; warnings do not fail the
 run.
 
+The same workflow has a second step, `make app-schema`: it checks every
+lesson and manifest against the schemas of the newest Adaptive Learner
+release (read from GitHub, so it needs the network). The engine you pin can
+be ahead of the engine that release carries, and a field only the newer one
+knows would pass `make lint` and still not load in the app.
+
 ## 5. Use your lessons
 
 Two ways to publish:

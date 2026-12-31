@@ -63,6 +63,17 @@ Before you push, `make lint` runs the same semantic engine gate as CI
 and npm) and checks every lesson and manifest with the engine's rule ids
 (`E-CARD-REF` & co.). `make lint-warnings` additionally prints the engine gate's warnings (`W-*`).
 
+`make app-schema` runs the other step of that workflow. The engine gate asks
+the engine you pin; a learner runs an app release, and that release pins an
+engine of its own. When your pin is ahead, a lesson can use a field or a
+value the released app does not know yet: it passes the engine gate and the
+app refuses to load it. So this step validates every lesson and manifest
+against the schemas of the newest Adaptive Learner release, read from GitHub
+at run time, and names the release, both schema versions and the number of
+files it checked. It needs the network, and when it cannot read the release
+it ends with exit code 2 instead of a pass. It covers the newest release
+only: an older desktop install is not protected.
+
 `make prose-check` is the third, cheapest gate (Python only, no engine): it
 refuses the em dash and the characters that render as nothing (zero-width
 space, byte-order mark, soft hyphen, directional marks) in every tracked file,
