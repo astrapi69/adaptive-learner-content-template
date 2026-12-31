@@ -6,10 +6,13 @@ adaptive-learner release. A lesson that uses a field or an enum value only a
 newer engine knows passes the engine gate and is refused by that app.
 
 The tests drive the script the way the workflow does, as ``node
-scripts/check_app_schema.mjs <repository>``, against a copy of this
-repository's own example set. The "released" schemas are this repository's
-schema mirror, cut back to what an older app release knew, so every shape in
-a fixture comes from its producer and not from this file. A local HTTP server
+scripts/check_app_schema.mjs <repository>``, against a small content
+repository under ``tests/fixtures/app-schema-gate/``: the data of the
+template's example set. It is a fixture and not this repository's own
+``sets/``, because this file runs unchanged in every content repository, and
+each has other sets. The "released" schemas are this repository's schema
+mirror, cut back to what an older app release knew, so every shape in a
+fixture comes from its producer and not from this file. A local HTTP server
 stands in for GitHub, so nothing here needs the network.
 """
 from __future__ import annotations
@@ -27,6 +30,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "scripts" / "check_app_schema.mjs"
+FIXTURE_REPO = REPO_ROOT / "tests" / "fixtures" / "app-schema-gate"
 LESSON_SCHEMA = "lesson.schema.json"
 MANIFEST_SCHEMA = "content-manifest.schema.json"
 EXAMPLE_LESSON = "sets/en/es-a1/lessons/01-example.json"
@@ -77,10 +81,9 @@ def older_manifest_schema() -> dict:
 
 
 def content_repo(tmp_path: Path) -> Path:
-    """A copy of this repository's own content: the root manifest and the example set."""
+    """A copy of the fixture repository: a root manifest and one set with one lesson."""
     repo = tmp_path / "repo"
-    shutil.copytree(REPO_ROOT / "sets", repo / "sets")
-    shutil.copy(REPO_ROOT / "manifest.yaml", repo / "manifest.yaml")
+    shutil.copytree(FIXTURE_REPO, repo)
     return repo
 
 
