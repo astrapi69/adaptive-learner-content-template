@@ -172,8 +172,9 @@ compares drifts. `.github/ownership.json` names the owner of every path:
 `template` (author tooling: validation, drift checks, prose gate, exports,
 Makefile), `hub` (search index and federation, owned by
 adaptive-learner-content), `hub-only` (registry and AI review, only the hub
-carries them), `repo` (each repository's own content, manifests, README and
-tests that pin its own sets) or `engine` (the schema mirror, compared by the
+carries them), `repo` (each repository's own content, manifests, README,
+tests that pin its own sets, and checks of its own sets under `checks/` with
+the workflow that runs them) or `engine` (the schema mirror, compared by the
 schema drift gate). Every file a repository copies is listed by name. The
 `Ownership` workflow runs `scripts/check_ownership.py` nightly against the
 owners' main branches, with the template's current ownership file, and opens
